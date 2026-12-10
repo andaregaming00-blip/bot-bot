@@ -1,0 +1,17 @@
+{
+  "name": "pulse-studio-bot",
+  "version": "2.0.0",
+  "description": "Pulse Studio Discord bot: welcome, tickets, plugin shop, giveaways, announcements",
+  "main": "index.js",
+  "scripts": {
+    "deploy": "node deploy-commands.js",
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5"
+  }
+}

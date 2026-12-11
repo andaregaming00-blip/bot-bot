@@ -2,6 +2,7 @@ require('dotenv').config();
 const { Client, GatewayIntentBits, Events, ActivityType } = require('discord.js');
 const ctx = require('./src/ctx');
 const { db } = require('./src/db');
+const commands = require('./commands');
 const { EPHEMERAL, BRAND } = require('./src/util');
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
@@ -73,8 +74,33 @@ function startPresence() {
   setInterval(tick, 30_000);
 }
 
-client.once(Events.ClientReady, c => {
+// Register the slash commands every start, so no separate deploy step is needed.
+async function registerCommands(c) {
+  const guildId = process.env.GUILD_ID;
+  const servers = c.guilds.cache.map(g => `${g.name} (${g.id})`);
+  console.log(`The bot is in ${servers.length} server(s): ${servers.join(', ') || 'none'}`);
+
+  if (!guildId) return console.error('GUILD_ID is missing. Add your server ID to the environment variables.');
+  if (!c.guilds.cache.has(guildId)) {
+    return console.error(
+      `The bot is NOT in the server with ID ${guildId}. Either GUILD_ID is wrong (use the ID of your server, ` +
+      'from the list above) or the bot was never invited. Invite it with the link in the README.'
+    );
+  }
+  try {
+    const set = await c.application.commands.set(commands, guildId);
+    console.log(`Registered ${set.size} slash commands in your server. Type / in Discord to see them.`);
+  } catch (err) {
+    console.error(
+      `Could not register commands: ${err.message}\n` +
+      'If it says Missing Access, re-invite the bot using the README link (it must include applications.commands).'
+    );
+  }
+}
+
+client.once(Events.ClientReady, async c => {
   console.log(`${BRAND} bot online as ${c.user.tag}`);
+  await registerCommands(c);
   startPresence();
 });
 

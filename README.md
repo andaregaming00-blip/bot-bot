@@ -22,16 +22,17 @@ Only DISCORD_TOKEN, CLIENT_ID, GUILD_ID, STAFF_ROLE_ID and TICKET_CATEGORY_ID ar
 | UPDATES_CHANNEL_ID | Plugin update announcements go here. |
 | BACKUP_CHANNEL_ID | Private channel that gets an automatic backup every 12 hours. |
 | TRANSCRIPT_CHANNEL_ID | Private channel that gets a transcript of every closed ticket. |
-| AUTO_ROLE_ID | Role given to every new member. |
+| AUTO_ROLE_ID | Role given to every new member. You can also set it with `/autorole set`. |
 
 **Edit `src/content.js`** before going live: payment instructions, FAQ answers and pricing lines. They are placeholders until you change them.
 
 ## 3. Run
 ```
 npm install
-npm run deploy     # registers slash commands (run again whenever commands.js changes)
 npm start
 ```
+The bot registers its slash commands by itself every time it starts. Watch the console: it prints
+`Registered 27 slash commands` when it works, or tells you exactly what is wrong (wrong server ID, bot not invited).
 
 ## 4. Set up the server (once)
 1. In your tickets channel: `/ticket-panel`
@@ -53,7 +54,7 @@ Selling a ready-made plugin? After payment: `/deliver user:@customer product:Bos
 ## Commands
 Everyone: /shop /orders /portfolio /reviews /pricing /faq /help
 Staff: /quote /order-status /deliver /ticket-add /ticket-remove /stats
-Admins: /ticket-panel /shop-post /shop-add /shop-remove /shop-sale /shop-update /portfolio-add /portfolio-remove /giveaway-start /giveaway-end /giveaway-reroll /announce /backup /restore
+Admins: /autorole /ticket-panel /shop-post /shop-add /shop-remove /shop-sale /shop-update /portfolio-add /portfolio-remove /giveaway-start /giveaway-end /giveaway-reroll /announce /backup /restore
 
 ## Protect your data
 Orders, reviews and the shop live in `data/data.json`. Some free hosts wipe files on restart.

@@ -106,6 +106,13 @@ module.exports = [
   admin('giveaway-reroll', 'Pick a new winner for an ended giveaway')
     .addStringOption(o => o.setName('message_id').setDescription('ID of the giveaway message').setRequired(true)),
 
+  admin('autorole', 'Give new members a role automatically')
+    .addSubcommand(c => c.setName('set').setDescription('Choose the role every new member gets')
+      .addRoleOption(o => o.setName('role').setDescription('The role to give').setRequired(true)))
+    .addSubcommand(c => c.setName('off').setDescription('Turn the auto role off'))
+    .addSubcommand(c => c.setName('status').setDescription('Show the current auto role and check it works'))
+    .addSubcommand(c => c.setName('apply').setDescription('Give the auto role to everyone who is missing it')),
+
   admin('backup', 'Download a full backup of the bot data'),
   admin('restore', 'Restore bot data from a backup file')
     .addAttachmentOption(o => o.setName('file').setDescription('A backup .json file from /backup').setRequired(true)),

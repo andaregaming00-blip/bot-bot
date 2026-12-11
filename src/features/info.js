@@ -36,7 +36,7 @@ function help(interaction) {
     { name: 'Admins', value:
       '/ticket-panel, /shop-post - post the order and shop panels\n/shop-add, /shop-remove, /shop-sale, /shop-update - manage the shop\n' +
       '/portfolio-add, /portfolio-remove - manage the portfolio\n/giveaway-start, /giveaway-end, /giveaway-reroll\n' +
-      '/announce - post an announcement\n/backup, /restore - save and restore bot data' },
+      '/announce - post an announcement\n/autorole - give new members a role automatically\n/backup, /restore - save and restore bot data' },
   );
   return interaction.reply({ embeds: [embed], flags: EPHEMERAL });
 }

@@ -11,6 +11,7 @@ const defaults = () => ({
   nextOrderId: 1,
   reviews: [],
   portfolio: [],
+  announcements: [],
   sales: [],
   tickets: {},
 });

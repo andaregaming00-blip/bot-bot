@@ -85,6 +85,7 @@ async function setOrderStatus(o, status, { note, by, quiet = false, skipSync = f
   }
   if (status === 'delivered' && o.userId) await giveCustomerRole(channel?.guild, o.userId);
   if (!skipSync) ctx.hooks.orderChanged?.(o, { note, by });
+  if (status === 'delivered') ctx.hooks.siteChanged?.();
 }
 
 // ------------------------------------------------------------ /quote

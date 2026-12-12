@@ -1,4 +1,5 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const ctx = require('../ctx');
 const { db, save } = require('../db');
 const { EPHEMERAL, brandEmbed, requireAdmin, validUrl, trunc } = require('../util');
 
@@ -44,6 +45,7 @@ async function portfolioAdd(interaction) {
     at: Date.now(),
   });
   save();
+  ctx.hooks.siteChanged?.();
   await interaction.reply({ content: 'Added to the portfolio. Run /portfolio to see it.', flags: EPHEMERAL });
 }
 
@@ -54,6 +56,7 @@ async function portfolioRemove(interaction) {
   if (i < 0) return interaction.reply({ content: 'No portfolio entry like that.', flags: EPHEMERAL });
   const [removed] = db.portfolio.splice(i, 1);
   save();
+  ctx.hooks.siteChanged?.();
   await interaction.reply({ content: `Removed **${removed.title}**.`, flags: EPHEMERAL });
 }
 

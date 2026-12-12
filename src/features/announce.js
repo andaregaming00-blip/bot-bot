@@ -1,3 +1,5 @@
+const ctx = require('../ctx');
+const { db, save } = require('../db');
 const { EPHEMERAL, BRAND, asset, brandEmbed, requireAdmin } = require('../util');
 
 async function announce(interaction) {
@@ -22,6 +24,10 @@ async function announce(interaction) {
   }
 
   await target.send(payload);
+  (db.announcements ??= []).unshift({ title, message, at: Date.now() });
+  db.announcements.length = Math.min(db.announcements.length, 10);
+  save();
+  ctx.hooks.siteChanged?.();
   await interaction.reply({ content: `Announcement posted in ${target}.`, flags: EPHEMERAL });
 }
 

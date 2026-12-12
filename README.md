@@ -75,6 +75,7 @@ What syncs:
 - **Discord -> website:** `/quote`, `/order-status` and `/sneakpeek` show up in the customer's order timeline on the website.
 - **Website admin panel -> Discord:** status changes made in the studio panel update the order and ping the customer in their ticket.
 - **Shop -> website:** your `/shop-add` plugins appear in the website catalog (with price and Buy link). Reviews appear in a Reviews section.
+- **Portfolio, announcements, giveaways, stats -> website:** `/portfolio-add`, `/announce` and running `/giveaway-start` giveaways show on the site (giveaways with a live countdown and an Enter in Discord link), along with delivered orders, plugin and review counts.
 
 Setup:
 1. Discord Developer Portal > Bot: turn on **Message Content Intent** (next to Server Members Intent).

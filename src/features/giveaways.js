@@ -3,6 +3,8 @@ const ctx = require('../ctx');
 const { db, save } = require('../db');
 const { EPHEMERAL, asset, brandEmbed, requireAdmin, parseDuration, safeDm } = require('../util');
 
+const persist = () => { save(); ctx.hooks.siteChanged?.(); };
+
 function giveawayEmbed(g, winners = []) {
   const e = brandEmbed().setTitle(g.prize).setImage('attachment://banner_giveaway.png')
     .setFooter({ text: `${g.entries.length} entered` });
@@ -57,7 +59,7 @@ async function startGiveaway(interaction) {
     components: [enterRow()],
   });
   db.giveaways[msg.id] = g;
-  save();
+  persist();
   await interaction.reply({ content: `Giveaway started. Message ID: ${msg.id}`, flags: EPHEMERAL });
 }
 
@@ -70,7 +72,7 @@ async function enterGiveaway(interaction) {
 
   const i = g.entries.indexOf(interaction.user.id);
   if (i >= 0) g.entries.splice(i, 1); else g.entries.push(interaction.user.id);
-  save();
+  persist();
 
   await interaction.update({ embeds: [giveawayEmbed(g)] }).catch(() => {});
   await interaction.followUp({
@@ -85,7 +87,7 @@ async function endGiveaway(messageId) {
 
   g.ended = true;
   g.winnerIds = pickWinners(g.entries, g.winners);
-  save();
+  persist();
 
   const channel = await ctx.client.channels.fetch(g.channelId).catch(() => null);
   if (!channel) return true;
@@ -121,7 +123,7 @@ async function rerollGiveaway(interaction) {
   const [winner] = pickWinners(g.entries.filter(e => !g.winnerIds.includes(e)), 1);
   if (!winner) return interaction.reply({ content: 'No other entrants to pick from.', flags: EPHEMERAL });
   g.winnerIds.push(winner);
-  save();
+  persist();
   await interaction.reply({
     content: `New winner for **${g.prize}**: <@${winner}>. Congratulations!`,
     allowedMentions: { users: [winner] },

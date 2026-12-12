@@ -96,6 +96,27 @@ function pushReviews() {
   });
 }
 
+function pushSite() {
+  const gid = cfg.guildId;
+  const reviews = db.reviews;
+  const average = reviews.length ? reviews.reduce((t, r) => t + r.rating, 0) / reviews.length : 0;
+  return api('/api/discord/site', {
+    portfolio: [...db.portfolio].reverse().slice(0, 12).map(e => ({
+      title: e.title, description: trunc(e.description, 300), imageUrl: e.imageUrl || '', link: e.link || '',
+    })),
+    news: (db.announcements ?? []).slice(0, 5).map(a => ({ title: a.title, message: trunc(a.message, 500), at: a.at })),
+    giveaways: Object.entries(db.giveaways).filter(([, g]) => !g.ended && g.endsAt > Date.now()).slice(0, 6).map(([id, g]) => ({
+      prize: g.prize, endsAt: g.endsAt, winners: g.winners, entries: g.entries.length,
+      link: gid ? `https://discord.com/channels/${gid}/${g.channelId}/${id}` : '',
+    })),
+    stats: {
+      delivered: Object.values(db.orders).filter(o => o.status === 'delivered').length,
+      plugins: db.shop.length, sales: db.sales.length,
+      reviews: reviews.length, average: Math.round(average * 10) / 10,
+    },
+  });
+}
+
 // ------------------------------------------------------------ website -> bot: new orders
 function ticketTypeFor(service) {
   const s = String(service).toLowerCase();
@@ -208,10 +229,10 @@ async function websiteSync(interaction) {
     return interaction.reply({ content: 'Set WEBSITE_URL and DISCORD_BOT_SECRET in the bot settings first.', flags: EPHEMERAL });
   }
   await interaction.deferReply({ flags: EPHEMERAL });
-  const [c, r] = await Promise.all([pushCatalog(), pushReviews()]);
+  const [c, r, w] = await Promise.all([pushCatalog(), pushReviews(), pushSite()]);
   const line = (name, x) => `${name}: ${x.ok ? 'ok' : `failed${x.status ? ` (HTTP ${x.status})` : ''}`}`;
   await interaction.editReply(
-    `${line('Shop catalog', c)}\n${line('Reviews', r)}\n` +
+    `${line('Shop catalog', c)}\n${line('Reviews', r)}\n${line('Portfolio, news, giveaways, stats', w)}\n` +
     (c.ok ? '' : 'If these fail, check WEBSITE_URL and that DISCORD_BOT_SECRET matches the website secret.') +
     (cfg.webOrdersChannel ? '' : '\nWEB_ORDERS_CHANNEL_ID is not set, so website orders will not be imported.')
   );
@@ -222,8 +243,9 @@ function init(client) {
   ctx.hooks.orderChanged = (o, { note } = {}) => {
     if (o.ref) pushOrderUpdate(o, { message: note }).catch(console.error);
   };
-  let catalogTimer; let reviewTimer;
+  let catalogTimer; let reviewTimer; let siteTimer;
   ctx.hooks.shopChanged = () => { clearTimeout(catalogTimer); catalogTimer = setTimeout(() => pushCatalog().catch(console.error), 3000); };
+  ctx.hooks.siteChanged = () => { clearTimeout(siteTimer); siteTimer = setTimeout(() => pushSite().catch(console.error), 3000); };
   ctx.hooks.reviewsChanged = () => { clearTimeout(reviewTimer); reviewTimer = setTimeout(() => pushReviews().catch(console.error), 3000); };
 
   client.on(Events.MessageCreate, async message => {
@@ -255,7 +277,7 @@ function init(client) {
   client.once(Events.ClientReady, () => {
     if (!enabled()) return console.log('Website sync is off (set WEBSITE_URL and DISCORD_BOT_SECRET to turn it on).');
     if (!cfg.webOrdersChannel) console.warn('WEB_ORDERS_CHANNEL_ID is not set: orders placed on the website will not be imported.');
-    const all = () => Promise.all([pushCatalog(), pushReviews()]).catch(console.error);
+    const all = () => Promise.all([pushCatalog(), pushReviews(), pushSite()]).catch(console.error);
     setTimeout(all, 20_000);
     setInterval(all, 6 * 3600_000);
   });

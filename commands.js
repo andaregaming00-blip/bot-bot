@@ -64,7 +64,10 @@ module.exports = [
     .addStringOption(o => o.setName('category').setDescription('Example: Economy, Bosses, Utility').setMaxLength(40))
     .addStringOption(o => o.setName('version').setDescription('Example: 1.0.0').setMaxLength(20))
     .addStringOption(o => o.setName('image_url').setDescription('Permanent https image link (for example Imgur)'))
-    .addStringOption(o => o.setName('delivery_url').setDescription('Private download link used by /deliver')),
+    .addStringOption(o => o.setName('delivery_url').setDescription('Private download link used by /deliver'))
+    .addStringOption(o => o.setName('software').setDescription('Example: Paper, Spigot'))
+    .addStringOption(o => o.setName('mc_support').setDescription('Example: 1.20 - 1.21'))
+    .addStringOption(o => o.setName('features').setDescription('Comma-separated feature list for the website')),
 
   admin('shop-remove', 'Remove a plugin from the shop')
     .addStringOption(o => o.setName('name').setDescription('Plugin name').setRequired(true).setAutocomplete(true)),
@@ -112,6 +115,15 @@ module.exports = [
     .addSubcommand(c => c.setName('off').setDescription('Turn the auto role off'))
     .addSubcommand(c => c.setName('status').setDescription('Show the current auto role and check it works'))
     .addSubcommand(c => c.setName('apply').setDescription('Give the auto role to everyone who is missing it')),
+
+  cmd('sneakpeek', 'Share a progress preview with the customer (also shown on the website)')
+    .addStringOption(o => o.setName('title').setDescription('Short headline').setRequired(true).setMaxLength(100))
+    .addStringOption(o => o.setName('message').setDescription('What the customer is looking at').setRequired(true).setMaxLength(900))
+    .addStringOption(o => o.setName('media_url').setDescription('Permanent https link to an image or video (best for the website)'))
+    .addAttachmentOption(o => o.setName('image').setDescription('Upload an image instead (its link can expire on the website)'))
+    .addIntegerOption(o => o.setName('order_id').setDescription('Order (default: the order in this ticket)').setAutocomplete(true)),
+
+  admin('website-sync', 'Check the website connection and resend the shop and reviews'),
 
   admin('backup', 'Download a full backup of the bot data'),
   admin('restore', 'Restore bot data from a backup file')

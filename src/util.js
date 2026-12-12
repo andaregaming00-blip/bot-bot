@@ -21,6 +21,11 @@ const cfg = {
   reviewsChannel: env.REVIEWS_CHANNEL_ID,
   updatesChannel: env.UPDATES_CHANNEL_ID,
   backupChannel: env.BACKUP_CHANNEL_ID,
+  // website sync
+  websiteUrl: env.WEBSITE_URL,
+  botSecret: env.DISCORD_BOT_SECRET,
+  webOrdersChannel: env.WEB_ORDERS_CHANNEL_ID,
+  discordInvite: env.DISCORD_INVITE_URL,
 };
 
 const asset = name => new AttachmentBuilder(path.join(__dirname, '..', 'assets', name), { name });

@@ -31,12 +31,12 @@ function help(interaction) {
       '/shop - browse ready-made plugins\n/orders - see your orders and their status\n/portfolio - our past work\n' +
       '/reviews - what customers say\n/pricing - what things cost\n/faq - common questions' },
     { name: 'Staff', value:
-      '/quote - send a price quote in a ticket\n/order-status - update an order\n/deliver - send a file or plugin to a customer\n' +
+      '/quote - send a price quote in a ticket\n/sneakpeek - share a progress preview (shown on the website too)\n/order-status - update an order\n/deliver - send a file or plugin to a customer\n' +
       '/ticket-add, /ticket-remove - manage who sees a ticket\n/stats - business overview' },
     { name: 'Admins', value:
       '/ticket-panel, /shop-post - post the order and shop panels\n/shop-add, /shop-remove, /shop-sale, /shop-update - manage the shop\n' +
       '/portfolio-add, /portfolio-remove - manage the portfolio\n/giveaway-start, /giveaway-end, /giveaway-reroll\n' +
-      '/announce - post an announcement\n/autorole - give new members a role automatically\n/backup, /restore - save and restore bot data' },
+      '/announce - post an announcement\n/autorole - give new members a role automatically\n/backup, /restore - save and restore bot data\n/website-sync - check the website connection' },
   );
   return interaction.reply({ embeds: [embed], flags: EPHEMERAL });
 }

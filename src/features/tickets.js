@@ -91,23 +91,8 @@ function ticketButtons(claimed) {
   );
 }
 
-async function ticketModal(interaction) {
-  const type = interaction.customId.split(':')[1];
-  const info = TICKET_TYPES[type];
-  const { guild, user } = interaction;
-  if (!info) return interaction.reply({ content: 'Unknown ticket type.', flags: EPHEMERAL });
-
-  await interaction.deferReply({ flags: EPHEMERAL });
-
-  const existing = findOpenTicket(guild, user.id);
-  if (existing) return interaction.editReply(`You already have an open ticket: ${existing}`);
-
-  const brief = {
-    details: interaction.fields.getTextInputValue('details').trim(),
-    platform: interaction.fields.getTextInputValue('platform').trim(),
-    budget: interaction.fields.getTextInputValue('budget').trim(),
-  };
-
+async function createTicket(guild, user, type, brief) {
+  const info = TICKET_TYPES[type] ?? TICKET_TYPES.support;
   const overwrites = [
     { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
     { id: user.id, allow: BASE_PERMS },
@@ -126,7 +111,8 @@ async function ticketModal(interaction) {
 
   const embed = brandEmbed()
     .setTitle(info.label)
-    .setDescription(`Hi <@${user.id}>, thanks for reaching out to ${BRAND}. Here is your brief. Our team will reply with a quote soon.`)
+    .setDescription(`Hi <@${user.id}>, thanks for reaching out to ${BRAND}. Here is your brief. Our team will reply with a quote soon.` +
+      (brief.ref ? ` It came from our website (order ${brief.ref}).` : ''))
     .addFields({ name: 'What they need', value: trunc(brief.details, 1024) });
   if (brief.platform) embed.addFields({ name: 'Version and software', value: trunc(brief.platform, 1024), inline: true });
   if (brief.budget) embed.addFields({ name: 'Budget and deadline', value: trunc(brief.budget, 1024), inline: true });
@@ -138,6 +124,27 @@ async function ticketModal(interaction) {
     components: [ticketButtons(false)],
     allowedMentions: { users: [user.id], roles: cfg.staffRole ? [cfg.staffRole] : [] },
   });
+  return channel;
+}
+
+async function ticketModal(interaction) {
+  const type = interaction.customId.split(':')[1];
+  const info = TICKET_TYPES[type];
+  const { guild, user } = interaction;
+  if (!info) return interaction.reply({ content: 'Unknown ticket type.', flags: EPHEMERAL });
+
+  await interaction.deferReply({ flags: EPHEMERAL });
+
+  const existing = findOpenTicket(guild, user.id);
+  if (existing) return interaction.editReply(`You already have an open ticket: ${existing}`);
+
+  const brief = {
+    details: interaction.fields.getTextInputValue('details').trim(),
+    platform: interaction.fields.getTextInputValue('platform').trim(),
+    budget: interaction.fields.getTextInputValue('budget').trim(),
+  };
+
+  const channel = await createTicket(guild, user, type, brief);
 
   await interaction.editReply(`Your ticket is ready: ${channel}`);
 }
@@ -264,7 +271,7 @@ async function ticketCloseConfirm(interaction) {
 }
 
 module.exports = {
-  TICKET_TYPES,
+  TICKET_TYPES, createTicket,
   chat: { 'ticket-panel': postTicketPanel, 'ticket-add': ticketAdd, 'ticket-remove': ticketRemove },
   select: { ticket_select: ticketSelect },
   modal: { ticket_modal: ticketModal },

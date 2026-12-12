@@ -5,7 +5,12 @@ const { db } = require('./src/db');
 const commands = require('./commands');
 const { EPHEMERAL, BRAND } = require('./src/util');
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, // MessageContent lets the bot read website order posts
+  ],
+});
 ctx.client = client;
 
 const features = [
@@ -20,6 +25,7 @@ const features = [
   require('./src/features/info'),
   require('./src/features/stats'),
   require('./src/features/backup'),
+  require('./src/features/website'),
 ];
 
 // Collect every feature's handlers into one lookup per interaction type.

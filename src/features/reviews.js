@@ -81,6 +81,7 @@ async function reviewSubmit(interaction) {
   });
   if (info.order) info.order.reviewed = true;
   save();
+  ctx.hooks.reviewsChanged?.();
 
   const channel = cfg.reviewsChannel && await ctx.client.channels.fetch(cfg.reviewsChannel).catch(() => null);
   if (channel) {

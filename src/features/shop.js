@@ -79,6 +79,7 @@ function storefront(category) {
 }
 
 async function refreshPanel() {
+  ctx.hooks.shopChanged?.();
   if (!db.shopPanel) return;
   const channel = await ctx.client.channels.fetch(db.shopPanel.channelId).catch(() => null);
   const msg = await channel?.messages.fetch(db.shopPanel.messageId).catch(() => null);
@@ -170,6 +171,9 @@ async function shopAdd(interaction) {
     version: o.getString('version')?.trim() || existing?.version || null,
     imageUrl: imageUrl || existing?.imageUrl || null,
     deliveryUrl: deliveryUrl || existing?.deliveryUrl || null,
+    software: o.getString('software')?.trim() || existing?.software || null,
+    mcSupport: o.getString('mc_support')?.trim() || existing?.mcSupport || null,
+    features: o.getString('features') ? o.getString('features').split(',').map(x => x.trim()).filter(Boolean).slice(0, 8) : (existing?.features ?? []),
   };
   if (existing) db.shop[db.shop.indexOf(existing)] = item; else db.shop.push(item);
   save();
@@ -249,7 +253,7 @@ async function shopUpdate(interaction) {
 const nameAutocomplete = interaction => interaction.respond(productChoices(interaction.options.getFocused()));
 
 module.exports = {
-  findProduct, currentPrice, productChoices,
+  findProduct, currentPrice, plainPrice, productChoices,
   chat: {
     shop: showShop, 'shop-post': postPanel, 'shop-add': shopAdd, 'shop-remove': shopRemove,
     'shop-sale': shopSale, 'shop-update': shopUpdate,

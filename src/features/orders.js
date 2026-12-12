@@ -11,6 +11,7 @@ const { reviewRow } = require('./reviews');
 const shop = require('./shop');
 
 const STATUSES = {
+  pending:          { label: 'Awaiting quote' },
   quoted:           { label: 'Quote sent' },
   awaiting_payment: { label: 'Awaiting payment' },
   in_progress:      { label: 'In progress' },
@@ -23,16 +24,17 @@ const isActive = o => !['delivered', 'cancelled'].includes(o.status);
 
 function progressBar(status) {
   if (status === 'cancelled') return '▱▱▱▱▱  Cancelled';
+  if (status === 'pending') return '▱▱▱▱▱  Awaiting quote';
   const i = FLOW.indexOf(status);
   return `${'▰'.repeat(i + 1)}${'▱'.repeat(FLOW.length - i - 1)}  ${i + 1}/${FLOW.length}`;
 }
 
 function orderEmbed(o) {
   const e = brandEmbed()
-    .setTitle(`Order #${o.id}: ${o.title}`)
+    .setTitle(`Order #${o.id}${o.ref ? ` (${o.ref})` : ''}: ${o.title}`)
     .setDescription(trunc(o.description, 1500))
     .addFields(
-      { name: 'Price', value: money(o.price), inline: true },
+      { name: 'Price', value: o.price ? money(o.price) : 'To be quoted', inline: true },
       { name: 'Status', value: STATUSES[o.status].label, inline: true },
       { name: 'Deadline', value: o.deadline || 'To be agreed', inline: true },
       { name: 'Progress', value: progressBar(o.status) },
@@ -49,7 +51,7 @@ const quoteRow = id => new ActionRowBuilder().addComponents(
 );
 
 // ------------------------------------------------------------ status changes (shared)
-async function setOrderStatus(o, status, { note, by, quiet = false } = {}) {
+async function setOrderStatus(o, status, { note, by, quiet = false, skipSync = false } = {}) {
   o.status = status;
   o.updatedAt = Date.now();
   if (note) o.notes.push({ text: note, at: Date.now(), by });
@@ -72,7 +74,7 @@ async function setOrderStatus(o, status, { note, by, quiet = false } = {}) {
     }
   }
 
-  if (!quiet) {
+  if (!quiet && o.userId) {
     const user = await ctx.client.users.fetch(o.userId).catch(() => null);
     if (user) {
       await safeDm(user, {
@@ -81,7 +83,8 @@ async function setOrderStatus(o, status, { note, by, quiet = false } = {}) {
       });
     }
   }
-  if (status === 'delivered') await giveCustomerRole(channel?.guild, o.userId);
+  if (status === 'delivered' && o.userId) await giveCustomerRole(channel?.guild, o.userId);
+  if (!skipSync) ctx.hooks.orderChanged?.(o, { note, by });
 }
 
 // ------------------------------------------------------------ /quote
@@ -92,24 +95,24 @@ async function quote(interaction) {
 
   await interaction.deferReply({ flags: EPHEMERAL });
   const owner = await interaction.guild.members.fetch(t.ownerId).catch(() => null);
-  const o = {
-    id: db.nextOrderId++,
-    userId: t.ownerId,
-    userTag: owner?.user.username ?? 'unknown',
-    channelId: interaction.channelId,
+  const fields = {
     title: interaction.options.getString('title') ?? TICKET_TYPES[t.type]?.label ?? 'Custom order',
     description: interaction.options.getString('description'),
     price: interaction.options.getNumber('price'),
     deadline: interaction.options.getString('deadline'),
-    status: 'quoted',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    notes: [],
-    quotedBy: interaction.user.id,
-    trackerMessageId: null,
-    reviewed: false,
   };
-  db.orders[o.id] = o;
+  // A website order already waiting for its quote in this ticket is reused, so it keeps its PS- reference.
+  let o = Object.values(db.orders).find(x => x.channelId === interaction.channelId && x.status === 'pending');
+  if (o) {
+    Object.assign(o, fields, { status: 'quoted', updatedAt: Date.now(), quotedBy: interaction.user.id });
+  } else {
+    o = {
+      id: db.nextOrderId++, userId: t.ownerId, userTag: owner?.user.username ?? 'unknown',
+      channelId: interaction.channelId, ...fields, status: 'quoted', createdAt: Date.now(), updatedAt: Date.now(),
+      notes: [], quotedBy: interaction.user.id, trackerMessageId: null, reviewed: false,
+    };
+    db.orders[o.id] = o;
+  }
 
   const msg = await interaction.channel.send({
     content: `<@${t.ownerId}> your quote is ready.`,
@@ -119,6 +122,7 @@ async function quote(interaction) {
   });
   o.trackerMessageId = msg.id;
   save();
+  ctx.hooks.orderChanged?.(o, { note: `Quote sent: ${money(o.price)}. ${o.description}` });
   await interaction.editReply(`Quote sent as order #${o.id}.`);
 }
 
@@ -183,7 +187,7 @@ async function ordersList(interaction) {
 
   list.sort((a, b) => b.id - a.id);
   const lines = list.slice(0, 15).map(o =>
-    `**#${o.id}** ${trunc(o.title, 40)} - ${STATUSES[o.status].label} - ${money(o.price)} - <#${o.channelId}>`);
+    `**#${o.id}** ${trunc(o.title, 40)} - ${STATUSES[o.status].label} - ${o.price ? money(o.price) : 'to be quoted'} - ${o.channelId ? `<#${o.channelId}>` : 'no ticket yet'}`);
   await interaction.reply({
     embeds: [brandEmbed().setTitle(heading).setDescription(lines.join('\n'))],
     flags: EPHEMERAL,
@@ -272,7 +276,7 @@ async function orderAutocomplete(interaction) {
 }
 
 module.exports = {
-  STATUSES, isActive, setOrderStatus,
+  STATUSES, isActive, setOrderStatus, orderEmbed,
   chat: { quote, 'order-status': orderStatus, orders: ordersList, deliver },
   button: {
     quote_accept: i => quoteAnswer(i, true),

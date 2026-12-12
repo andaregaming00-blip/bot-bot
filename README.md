@@ -54,7 +54,8 @@ Selling a ready-made plugin? After payment: `/deliver user:@customer product:Bos
 ## Commands
 Everyone: /shop /orders /portfolio /reviews /pricing /faq /help
 Staff: /quote /order-status /deliver /ticket-add /ticket-remove /stats
-Admins: /autorole /ticket-panel /shop-post /shop-add /shop-remove /shop-sale /shop-update /portfolio-add /portfolio-remove /giveaway-start /giveaway-end /giveaway-reroll /announce /backup /restore
+Staff also: /sneakpeek
+Admins: /website-sync /autorole /ticket-panel /shop-post /shop-add /shop-remove /shop-sale /shop-update /portfolio-add /portfolio-remove /giveaway-start /giveaway-end /giveaway-reroll /announce /backup /restore
 
 ## Protect your data
 Orders, reviews and the shop live in `data/data.json`. Some free hosts wipe files on restart.
@@ -65,3 +66,23 @@ Orders, reviews and the shop live in `data/data.json`. Some free hosts wipe file
 - Image links for shop items and portfolio must be permanent (for example Imgur). Discord upload links expire.
 - Never share your bot token. If it leaks, reset it in the Developer Portal.
 - Revenue in `/stats` counts delivered orders and sales logged with `/deliver`. It is not connected to your payment processor.
+
+## Website sync
+Connects the bot to your Pulse Studio website (React + Express + Firebase project).
+
+What syncs:
+- **Website order -> Discord:** the order posts into your private orders channel (through the website's webhook). The bot imports it with its PS-XXXX reference and, if the customer is already in your server, opens their ticket with the brief filled in. If they are not in the server yet, the ticket opens when they join.
+- **Discord -> website:** `/quote`, `/order-status` and `/sneakpeek` show up in the customer's order timeline on the website.
+- **Website admin panel -> Discord:** status changes made in the studio panel update the order and ping the customer in their ticket.
+- **Shop -> website:** your `/shop-add` plugins appear in the website catalog (with price and Buy link). Reviews appear in a Reviews section.
+
+Setup:
+1. Discord Developer Portal > Bot: turn on **Message Content Intent** (next to Server Members Intent).
+2. Make a private staff channel for website orders. Create a webhook in it and paste that webhook URL into the website's `DISCORD_WEBHOOK_URL`.
+3. Pick a long random password. Set it as `DISCORD_BOT_SECRET` on BOTH the website and the bot.
+4. In the bot settings fill in `WEBSITE_URL`, `DISCORD_BOT_SECRET`, `WEB_ORDERS_CHANNEL_ID` and `DISCORD_INVITE_URL`.
+5. Restart the bot, then run `/website-sync` in Discord. It reports whether the website accepted the shop and reviews.
+
+Notes:
+- The website's own database order record (status shown at the top of the order card) is not changed by the bot. The Discord updates appear in the order timeline.
+- The website keeps pushed data in files on its server. If your website host wipes its disk, run `/website-sync` (the bot also resends every 6 hours).
